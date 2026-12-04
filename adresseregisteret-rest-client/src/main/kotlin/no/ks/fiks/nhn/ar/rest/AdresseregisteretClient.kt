@@ -47,8 +47,17 @@ class AdresseregisteretClient @JvmOverloads constructor(
     fun searchCommunicationParty(text: String, page: Int, length: Int): List<CommunicationParty> {
         try {
             return service.searchCommunicationParties(text, page, length);
-        } catch (ex: Exception) {
-            throw AdresseregisteretException("Unknown error from Adresseregisteret REST API", ex)
+        } catch (e: feign.FeignException) {
+            throw AdresseregisteretApiException(
+                statusCode = e.status(),
+                message = "Error from Adresseregisteret REST API: ${e.message}",
+                cause = e,
+            )
+        } catch (e: Exception) {
+            throw AdresseregisteretException(
+                message = "Unknown error from Adresseregisteret REST API",
+                cause = e,
+            )
         }
     }
 

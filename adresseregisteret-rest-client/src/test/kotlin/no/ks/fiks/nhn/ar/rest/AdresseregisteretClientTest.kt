@@ -515,6 +515,26 @@ class AdresseregisteretClientTest : FreeSpec({
             verify(exactly = 2) { service.searchCommunicationParties("Test", 1, 10) }
         }
 
+        "throws AdresseregisteretApiException with statusCode on API error" {
+            listOf(401, 429, 500).forEach { status ->
+                val service = mockk<AdresseregisteretService>()
+                val feignException = mockk<feign.FeignException>(relaxed = true)
+                every { feignException.status() } returns status
+                every { feignException.message } returns "Error $status"
+                every { service.searchCommunicationParties("Test", 1, 10) } throws feignException
+
+                val client = AdresseregisteretClient(service, CacheConfig())
+
+                val exception = shouldThrow<AdresseregisteretApiException> {
+                    client.searchCommunicationParty("Test", 1, 10)
+                }
+
+                exception.statusCode shouldBe status
+                exception.message shouldBe "Error from Adresseregisteret REST API: Error $status"
+                exception.cause shouldBe feignException
+            }
+        }
+
         "wraps exceptions in AdresseregisteretException" {
             val service = mockk<AdresseregisteretService>()
             val cause = IllegalStateException("boom")
