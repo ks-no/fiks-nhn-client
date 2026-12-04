@@ -44,6 +44,13 @@ class AdresseregisteretClient @JvmOverloads constructor(
             )
         }
 
+    fun searchCommunicationParty(text: String, page: Int, length: Int): List<CommunicationParty> {
+        try {
+            return service.searchCommunicationParties(text, page, length);
+        } catch (ex: Exception) {
+            throw AdresseregisteretException("Unknown error from Adresseregisteret REST API", ex)
+        }
+    }
 
     private fun interface Cache {
         fun get(herId: Int): CommunicationParty?
