@@ -36,8 +36,8 @@ open class AdresseregisteretService(
         api.apiV1CommunicationpartyHerIdGet(herId)
 
     open fun searchCommunicationParties(query: String, page: Int?, limit: Int?): List<CommunicationParty> {
-        val params = SearchParameters();
-        params.freeText = query;
+        val params = SearchParameters()
+        params.freeText = query
         val response = api.apiV1CommunicationpartySearchPost(page, limit, params)
         return response.communicationParties ?: emptyList()
     }
