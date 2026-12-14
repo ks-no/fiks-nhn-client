@@ -8,6 +8,7 @@ import no.ks.fiks.helseid.dpop.ProofBuilder
 import no.ks.fiks.nhn.ar.rest.api.CommunicationPartyApi
 import no.ks.fiks.nhn.ar.rest.invoker.ApiClient
 import no.ks.fiks.nhn.ar.rest.model.CommunicationParty
+import no.ks.fiks.nhn.ar.rest.model.SearchParameters
 
 open class AdresseregisteretService(
     private val url: String,
@@ -33,6 +34,13 @@ open class AdresseregisteretService(
 
     open fun getCommunicationPartyDetails(herId: Int): CommunicationParty? =
         api.apiV1CommunicationpartyHerIdGet(herId)
+
+    open fun searchCommunicationParties(query: String, page: Int?, limit: Int?): List<CommunicationParty> {
+        val params = SearchParameters()
+        params.freeText = query
+        val response = api.apiV1CommunicationpartySearchPost(page, limit, params)
+        return response.communicationParties ?: emptyList()
+    }
 }
 
 

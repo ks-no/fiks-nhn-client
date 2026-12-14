@@ -465,6 +465,91 @@ class AdresseregisteretClientTest : FreeSpec({
             exception.message shouldBe "Could not find any postal addresses related to herId"
         }
     }
+
+    "searchCommunicationParty" - {
+        "returns communication parties matching the search text" {
+            val service = mockk<AdresseregisteretService>()
+            every { service.searchCommunicationParties("Test", 1, 10) } returns listOf(
+                organizationResponse(1),
+                organizationResponse(2),
+            )
+
+            val client = AdresseregisteretClient(service, CacheConfig())
+            val result = client.searchCommunicationParty("Test", 1, 10)
+
+            result.map { it.herId } shouldBe listOf(1, 2)
+            verify(exactly = 1) { service.searchCommunicationParties("Test", 1, 10) }
+        }
+
+        "returns empty list when nothing matches" {
+            val service = mockk<AdresseregisteretService>()
+            every { service.searchCommunicationParties("Ukjent", 1, 10) } returns emptyList()
+
+            val client = AdresseregisteretClient(service, CacheConfig())
+
+            client.searchCommunicationParty("Ukjent", 1, 10) shouldBe emptyList()
+        }
+
+        "passes page and length through to the service" {
+            val service = mockk<AdresseregisteretService>()
+            every { service.searchCommunicationParties(any(), any(), any()) } returns emptyList()
+
+            val client = AdresseregisteretClient(service, CacheConfig())
+            client.searchCommunicationParty("Test", 3, 25)
+
+            verify(exactly = 1) { service.searchCommunicationParties("Test", 3, 25) }
+        }
+
+        "does not cache search results" {
+            val service = mockk<AdresseregisteretService>()
+            every { service.searchCommunicationParties("Test", 1, 10) } returns listOf(organizationResponse(1))
+
+            val client = AdresseregisteretClient(
+                service = service,
+                cacheConfig = CacheConfig(cacheTtl = Duration.ofMinutes(1)),
+            )
+
+            client.searchCommunicationParty("Test", 1, 10)
+            client.searchCommunicationParty("Test", 1, 10)
+
+            verify(exactly = 2) { service.searchCommunicationParties("Test", 1, 10) }
+        }
+
+        "throws AdresseregisteretApiException with statusCode on API error" {
+            listOf(401, 429, 500).forEach { status ->
+                val service = mockk<AdresseregisteretService>()
+                val feignException = mockk<feign.FeignException>(relaxed = true)
+                every { feignException.status() } returns status
+                every { feignException.message } returns "Error $status"
+                every { service.searchCommunicationParties("Test", 1, 10) } throws feignException
+
+                val client = AdresseregisteretClient(service, CacheConfig())
+
+                val exception = shouldThrow<AdresseregisteretApiException> {
+                    client.searchCommunicationParty("Test", 1, 10)
+                }
+
+                exception.statusCode shouldBe status
+                exception.message shouldBe "Error from Adresseregisteret REST API: Error $status"
+                exception.cause shouldBe feignException
+            }
+        }
+
+        "wraps exceptions in AdresseregisteretException" {
+            val service = mockk<AdresseregisteretService>()
+            val cause = IllegalStateException("boom")
+            every { service.searchCommunicationParties("Test", 1, 10) } throws cause
+
+            val client = AdresseregisteretClient(service, CacheConfig())
+
+            val exception = shouldThrow<AdresseregisteretException> {
+                client.searchCommunicationParty("Test", 1, 10)
+            }
+
+            exception.message shouldBe "Unknown error from Adresseregisteret REST API"
+            exception.cause shouldBe cause
+        }
+    }
 })
 
 private fun organizationResponse(herId: Int) = CommunicationParty()
